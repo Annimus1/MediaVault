@@ -8,13 +8,15 @@ import { Media } from "./types.js";
  * - language: Filters by media language (case-insensitive).
  * - mediaType: Filters by media type (case-insensitive).
  * - score: Filters by exact score.
+ * - scoreGt: Filters by strict minimum score (greater than).
  * - scoreG: Filters by minimum score (greater than or equal).
+ * - scoreLt: Filters by strict maximum score (less than).
  * - scoreL: Filters by maximum score (less than or equal).
  * - from, to: Filters by completedDate within a date range (inclusive).
  *
  * @function filteredMedia
  * @param {Media[] | null} prevResults - Array of media items to filter.
- * @param {Object} queryParams - Filter criteria (language, mediaType, score, scoreG, scoreL, from, to).
+ * @param {Object} queryParams - Filter criteria (language, mediaType, score, scoreGt, scoreG, scoreLt, scoreL, from, to).
  * @returns {Media[] | null} Filtered results or null if no filters are applied.
  * @throws {TypeError} If any filter value is invalid.
  */
@@ -30,7 +32,14 @@ export function filteredMedia(prevResults: Media[]| null, queryParams: any): Med
 
   filteredResults = applyLanguageFilter(filteredResults, queryParams.language);
   filteredResults = applyMediaTypeFilter(filteredResults, queryParams.mediaType);
-  filteredResults = applyScoreFilter(filteredResults, queryParams.score, queryParams.scoreG, queryParams.scoreL);
+  filteredResults = applyScoreFilter(
+    filteredResults,
+    queryParams.score,
+    queryParams.scoreGt,
+    queryParams.scoreG,
+    queryParams.scoreLt,
+    queryParams.scoreL
+  );
   filteredResults = applyDateRangeFilter(filteredResults, queryParams.from, queryParams.to);
 
   return filteredResults;
@@ -89,12 +98,21 @@ function applyMediaTypeFilter(results: Media[], mediaType: unknown): Media[] {
  *
  * @param {Media[]} results - Array of media items.
  * @param {unknown} [score] - Exact score filter value.
+ * @param {unknown} [scoreGt] - Strict minimum score filter value.
  * @param {unknown} [scoreG] - Minimum score filter value.
+ * @param {unknown} [scoreLt] - Strict maximum score filter value.
  * @param {unknown} [scoreL] - Maximum score filter value.
  * @returns {Media[]} Filtered media items.
  * @throws {TypeError} If any score filter value is invalid.
  */
-function applyScoreFilter(results: Media[], score?: unknown, scoreG?: unknown, scoreL?: unknown): Media[] {
+function applyScoreFilter(
+  results: Media[],
+  score?: unknown,
+  scoreGt?: unknown,
+  scoreG?: unknown,
+  scoreLt?: unknown,
+  scoreL?: unknown
+): Media[] {
   let filteredResults = [...results];
 
   // score equals
@@ -106,6 +124,15 @@ function applyScoreFilter(results: Media[], score?: unknown, scoreG?: unknown, s
     filteredResults = filteredResults.filter(media => media.score === numericScore);
   }
 
+  // score greater than
+  if (scoreGt !== undefined) {
+    if (!isNumberValid(scoreGt)) {
+      throw new TypeError('Invalid score-gt parameter');
+    }
+    const minScore = Number(scoreGt);
+    filteredResults = filteredResults.filter(media => Number(media.score) > minScore);
+  }
+
   // score greater than or equal
   if (scoreG !== undefined) {
     if (!isNumberValid(scoreG)) {
@@ -113,6 +140,15 @@ function applyScoreFilter(results: Media[], score?: unknown, scoreG?: unknown, s
     }
     const minScore = Number(scoreG);
     filteredResults = filteredResults.filter(media => (Number(media.score) >= minScore));
+  }
+
+  // score less than
+  if (scoreLt !== undefined) {
+    if (!isNumberValid(scoreLt)) {
+      throw new TypeError('Invalid score-lt parameter');
+    }
+    const maxScore = Number(scoreLt);
+    filteredResults = filteredResults.filter(media => Number(media.score) < maxScore);
   }
 
   // score less than or equal
