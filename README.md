@@ -91,6 +91,7 @@ Before you begin, make sure you have installed:
 | `PUT` | `/:id` | Yes | Update one media item by ID. |
 | `DELETE` | `/:id` | Yes | Delete one media item by ID. |
 | `GET` | `/recommendations` | Yes | Generate AI recommendations from the user's history. |
+| `GET` | `/reports` | Yes | Aggregated completion statistics for the Reports page. |
 
 Protected endpoints require:
 
@@ -548,6 +549,24 @@ Media documents contain `_id`, `owner`, `name`, `completedDate`, `score`, `poste
 
   ```bash
   curl -X GET "http://localhost:5000/api/v1/recommendations" \
+  -H "Authorization: Bearer TOKEN"
+  ```
+
+---
+
+## Reports
+
+### **Get completion statistics**
+
+- **Endpoint:** `/reports`
+- **Method:** `GET`
+- **Authentication:** Required (`Authorization: Bearer <token>`).
+- **Description:** Aggregates the authenticated user's media by `completedDate` for the Reports page. The period comes from exactly one of `year=YYYY` or `from=YYYY-MM-DD&to=YYYY-MM-DD` (inclusive); optionally filter with `mediaType`. Invalid or mixed parameters return `400`.
+- **Response fields:** `range`, `mediaType`, `total`, `averageScore` (rated items only, `null` when none), zero-filled monthly `periods`, `mostActive` (month granularity for `year`, day granularity for a custom range), `topRated` (up to 3, score desc then date desc), and `byMediaType` (count desc).
+- **Example usage:**
+
+  ```bash
+  curl -X GET "http://localhost:5000/api/v1/reports?year=2026&mediaType=movie" \
   -H "Authorization: Bearer TOKEN"
   ```
 

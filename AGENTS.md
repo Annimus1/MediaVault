@@ -26,7 +26,7 @@ Relative imports in `.ts` files must keep the `.js` extension (`./parser.js`), i
 
 ## Routing
 
-All routes mount at `/api/v1` in `src/app.ts`. The auth router re-mounts itself at `'/auth'`, so endpoints are `/api/v1/auth/login` and `/api/v1/auth/register`. Register new routers in `app.ts` **before** `mediaRoutes`, because `media.route.ts` has a catch-all `GET/PUT/DELETE /:id` that would swallow other single-segment paths.
+All routes mount at `/api/v1` in `src/app.ts`. The auth router re-mounts itself at `'/auth'`, so endpoints are `/api/v1/auth/login` and `/api/v1/auth/register`. Register new routers in `app.ts` **before** `mediaRoutes`, because `media.route.ts` has a catch-all `GET/PUT/DELETE /:id` that would swallow other single-segment paths. `reportsRoutes` is mounted immediately before `mediaRoutes` for this reason.
 
 ## API conventions / gotchas
 
@@ -37,6 +37,7 @@ All routes mount at `/api/v1` in `src/app.ts`. The auth router re-mounts itself 
 - List pagination/filtering happens in memory: `getMedia` fetches all of a user's docs (its `skip` arg is unused), then `LimitElements`/`filteredMedia` paginate/filter.
 - `GET /api/v1/recommendations` is behind `authMiddleware`. It requests up to 8 candidates per media type (32 total) from Gemini (`gemini-3-flash-preview`) via the `IaProvider` singleton (`src/utils/IaProveiders/`), validates the JSON, resolves covers via AniList for anime (popularity-ranked AniList search), Rotten Tomatoes for movies/series, and Open Library for books, discards every item without a verified cover, and returns at most 6 per media type (24 total). Anime falls back to Rotten Tomatoes when AniList has no match. Books must include an ISBN; Open Library covers are checked via `HEAD` with `?default=false` because missing covers otherwise return a placeholder. No history → 400; provider/parse failure → 502.
 - Recommendation parsing lives in `src/utils/recommendations.ts`; `tests/recommendations.test.ts` mocks both the AI provider and poster resolution, while `tests/posters.test.ts` mocks Axios. Do not let these tests call Gemini or the network.
+- `GET /api/v1/reports` is behind `authMiddleware` and aggregates the user's media in memory (`src/utils/reports.ts`, `src/v1/routes/reports.route.ts`). It requires exactly one period mode (`year` or `from`+`to`), optional `mediaType`, ignores the time component of `completedDate`, zero-fills monthly `periods`, returns at most 3 `topRated`, and uses month granularity for `year` vs day granularity for a custom range. Invalid queries return 400.
 
 ## Response/DB shapes
 
